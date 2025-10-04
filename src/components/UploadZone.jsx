@@ -1,159 +1,115 @@
-import React, { useRef, useState } from 'react'
-import { Upload, Image, Check, X } from 'lucide-react'
+import React, { useState, useRef } from 'react';
+import { Upload, Image, X, Check } from 'lucide-react';
 
-function UploadZone({ uploadedFiles, onFileUpload, onGenerate }) {
-  const [dragActive, setDragActive] = useState('')
-  const logoRef = useRef()
-  const image1Ref = useRef()
-  const image2Ref = useRef()
+export default function UploadZone({ 
+  type, 
+  accept, 
+  onFileUpload, 
+  uploaded, 
+  placeholder 
+}) {
+  const [isDragging, setIsDragging] = useState(false);
+  const [preview, setPreview] = useState(null);
+  const fileInputRef = useRef(null);
 
-  const handleDrag = (e, type) => {
-    e.preventDefault()
-    e.stopPropagation()
-    if (e.type === "dragenter" || e.type === "dragover") {
-      setDragActive(type)
-    } else if (e.type === "dragleave") {
-      setDragActive('')
-    }
-  }
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
 
-  const handleDrop = (e, type) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setDragActive('')
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
     
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      const file = e.dataTransfer.files[0]
-      if (file.type.startsWith('image/')) {
-        onFileUpload(type, file)
-      }
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+      handleFileSelect(files[0]);
     }
-  }
+  };
 
-  const handleFileSelect = (e, type) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0]
-      if (file.type.startsWith('image/')) {
-        onFileUpload(type, file)
-      }
+  const handleFileSelect = (file) => {
+    if (file) {
+      // Create preview
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setPreview(e.target.result);
+      };
+      reader.readAsDataURL(file);
+      
+      onFileUpload(file);
     }
-  }
+  };
 
-  const removeFile = (type) => {
-    onFileUpload(type, null)
-  }
+  const handleClick = () => {
+    fileInputRef.current?.click();
+  };
 
-  const UploadBox = ({ type, title, description, file, inputRef }) => (
-    <div className="relative">
-      <div 
-        className={`border-2 border-dashed rounded-lg p-xl text-center cursor-pointer transition-all ${
-          dragActive === type 
-            ? 'border-primary bg-primary/10 shadow-glow' 
-            : file 
-              ? 'border-green-500 bg-green-500/10' 
-              : 'border-border hover:border-border/60'
-        }`}
-        onDragEnter={(e) => handleDrag(e, type)}
-        onDragLeave={(e) => handleDrag(e, type)}
-        onDragOver={(e) => handleDrag(e, type)}
-        onDrop={(e) => handleDrop(e, type)}
-        onClick={() => !file && inputRef.current?.click()}
-      >
-        <input
-          ref={inputRef}
-          type="file"
-          accept="image/*"
-          onChange={(e) => handleFileSelect(e, type)}
-          className="hidden"
-        />
-        
-        {file ? (
-          <div className="space-y-md">
-            <div className="w-16 h-16 mx-auto bg-green-500 rounded-full flex items-center justify-center">
-              <Check className="w-8 h-8 text-white" />
-            </div>
-            <div>
-              <div className="font-medium text-green-400">{file.name}</div>
-              <div className="text-sm text-textMuted">{(file.size / 1024).toFixed(1)}KB</div>
-            </div>
-            <button
-              onClick={(e) => {
-                e.stopPropagation()
-                removeFile(type)
-              }}
-              className="absolute top-sm right-sm w-6 h-6 bg-red-500 rounded-full flex items-center justify-center hover:bg-red-600 transition-colors"
-            >
-              <X className="w-4 h-4 text-white" />
-            </button>
-          </div>
-        ) : (
-          <div className="space-y-md">
-            <div className="w-16 h-16 mx-auto bg-surface border border-border rounded-lg flex items-center justify-center">
-              {type === 'logo' ? <Image className="w-8 h-8 text-textMuted" /> : <Upload className="w-8 h-8 text-textMuted" />}
-            </div>
-            <div>
-              <div className="font-medium">{title}</div>
-              <div className="text-sm text-textMuted">{description}</div>
-            </div>
-            <div className="text-xs text-textMuted">
-              PNG, JPG up to 10MB
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  )
-
-  const allFilesUploaded = uploadedFiles.logo && uploadedFiles.image1 && uploadedFiles.image2
+  const handleRemove = (e) => {
+    e.stopPropagation();
+    setPreview(null);
+    onFileUpload(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
 
   return (
-    <section className="py-xl">
-      <div className="max-w-4xl mx-auto">
-        <div className="text-center mb-xl">
-          <h2 className="text-2xl md:text-3xl font-semibold mb-md">Upload Your Brand Assets</h2>
-          <p className="text-textMuted">Upload your logo and 2 brand images to generate your complete brand kit</p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-lg mb-xl">
-          <UploadBox
-            type="logo"
-            title="Upload Logo"
-            description="Your primary logo file"
-            file={uploadedFiles.logo}
-            inputRef={logoRef}
+    <div
+      onClick={handleClick}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      className={`
+        relative card p-6 border-2 border-dashed cursor-pointer transition-all duration-200
+        ${isDragging ? 'border-primary bg-primary/5 shadow-glow' : 'border-border hover:border-primary/50'}
+        ${uploaded ? 'border-green-500' : ''}
+      `}
+    >
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept={accept}
+        onChange={(e) => handleFileSelect(e.target.files[0])}
+        className="hidden"
+      />
+      
+      {preview ? (
+        <div className="relative">
+          <img
+            src={preview}
+            alt="Preview"
+            className="w-full h-32 object-cover rounded-md"
           />
-          <UploadBox
-            type="image1"
-            title="Brand Image 1"
-            description="Representative brand imagery"
-            file={uploadedFiles.image1}
-            inputRef={image1Ref}
-          />
-          <UploadBox
-            type="image2"
-            title="Brand Image 2"
-            description="Additional brand context"
-            file={uploadedFiles.image2}
-            inputRef={image2Ref}
-          />
-        </div>
-
-        {allFilesUploaded && (
-          <div className="text-center animate-fade-in">
-            <button
-              onClick={onGenerate}
-              className="bg-gradient-to-r from-primary to-accent text-white py-lg px-2xl rounded-lg font-semibold text-lg hover:shadow-glow transition-all transform hover:scale-105"
-            >
-              Generate Brand Kit - $5
-            </button>
-            <p className="text-sm text-textMuted mt-md">
-              Processing typically takes 30-60 seconds
-            </p>
+          <button
+            onClick={handleRemove}
+            className="absolute top-2 right-2 w-6 h-6 bg-red-500 rounded-full flex items-center justify-center text-white hover:bg-red-600 transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+          <div className="absolute bottom-2 left-2 bg-green-500 rounded-full p-1">
+            <Check className="w-4 h-4 text-white" />
           </div>
-        )}
-      </div>
-    </section>
-  )
+        </div>
+      ) : (
+        <div className="text-center">
+          <div className="w-12 h-12 mx-auto mb-4 bg-surface rounded-lg flex items-center justify-center">
+            {type === 'logo' ? (
+              <Upload className="w-6 h-6 text-textMuted" />
+            ) : (
+              <Image className="w-6 h-6 text-textMuted" />
+            )}
+          </div>
+          <p className="text-sm font-medium mb-1">
+            {isDragging ? 'Drop file here' : 'Click to upload or drag & drop'}
+          </p>
+          <p className="text-xs text-textMuted">{placeholder}</p>
+        </div>
+      )}
+    </div>
+  );
 }
-
-export default UploadZone
